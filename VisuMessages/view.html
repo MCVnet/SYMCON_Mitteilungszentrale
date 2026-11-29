@@ -71,7 +71,43 @@ article.narrow .announcement-mark{margin-left:4px;width:1.15em;height:1.15em}
 main.narrow header h1{grid-column:1;grid-row:1}main.narrow header .count{grid-column:2;grid-row:1;text-align:right}main.narrow #clear{grid-row:3}main.narrow .sort-control{grid-column:1 / -1;grid-row:2;justify-content:space-between}main.narrow .sort-control select{flex:1}
 article[data-priority="1"] .message-icon{color:var(--priority-1-color,#ef5350)}
 article[data-priority="2"] .message-icon{color:var(--priority-2-color,#f5c542)}
-</style></head>
+</style>
+<style id="visu-layout-defaults"></style>
+<style id="visu-custom-css"></style>
+<script>
+'use strict';
+const config = __MZ_CONFIG__;
+function colorProfile(appearance){
+  if(config.mode!=='sdk')return 'webfront';
+  if(['ipsview','tile'].includes(appearance.sdkProfile))return appearance.sdkProfile;
+  // Tile Visu embeds HTML in an iframe; native IPSView loads it as a top-level document.
+  return window.parent===window?'ipsview':'tile';
+}
+function applyTheme(appearance){
+  const root=document.documentElement;
+  const profile=colorProfile(appearance);
+  const selected=appearance.profiles?.[profile];
+  const colors=selected?selected.colors:appearance.colors;
+  root.dataset.visu=profile;
+  for(const key of ['bg','card','text','accent']){
+    const color=colors?.[key];
+    if(/^#[0-9a-f]{6}$/i.test(color||''))root.style.setProperty('--'+key,color);
+    else root.style.removeProperty('--'+key);
+  }
+  if(colors){
+    root.style.setProperty('--muted','var(--text)');
+    root.style.setProperty('--line','color-mix(in srgb,var(--text) 22%,var(--card))');
+  }else{
+    root.style.removeProperty('--muted');
+    root.style.removeProperty('--line');
+  }
+  document.getElementById('visu-custom-css').textContent=typeof selected?.css==='string'?selected.css:'';
+  return selected;
+}
+// Apply the selected profile before parsing and painting the body.
+if(config.appearance)applyTheme(config.appearance);
+</script>
+</head>
 <body><main>
 <header><h1>Meldungen</h1><label class="sort-control">Sortieren <select id="sortMode" aria-label="Meldungen sortieren"><option value="priority">Priorität</option><option value="date">Datum</option></select></label><span id="count" class="count"></span><button id="clear" type="button">Nicht angepinnte löschen</button></header>
 <div id="clearConfirmation" hidden role="group" aria-label="Sammellöschen bestätigen" style="margin-bottom:16px">
@@ -84,7 +120,6 @@ article[data-priority="2"] .message-icon{color:var(--priority-2-color,#f5c542)}
 </main>
 <script>
 'use strict';
-const config = __MZ_CONFIG__;
 if(config.mode==='sdk'){
   // Symcon overlays its tile title and controls above the iframe.
   // Keep clickable content below the reserved top area.
@@ -111,22 +146,13 @@ function fitCard(card){const narrow=card.getBoundingClientRect().width<=420;card
 const cardResize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const entry of entries)fitCard(entry.target);}):null;
 const mainResize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const entry of entries)entry.target.classList.toggle('narrow',entry.contentRect.width<=420);}):null;
 if(mainResize)mainResize.observe(document.querySelector('main'));
-function colorProfile(appearance){
-  if(config.mode!=='sdk')return 'webfront';
-  if(['ipsview','tile'].includes(appearance.sdkProfile))return appearance.sdkProfile;
-  // Tile Visu embeds HTML in an iframe; native IPSView loads it as a top-level document.
-  return window.parent===window?'ipsview':'tile';
-}
-let customStyle=null;
-let layoutStyle=null;
+const layoutStyle=document.getElementById('visu-layout-defaults');
 let useVariableIcons=true;
 function applyAppearance(appearance){
   if(!appearance)return;
+  const selected=applyTheme(appearance);
   const root=document.documentElement;
-  const profile=colorProfile(appearance);
-  root.dataset.visu=profile;
-  const selected=appearance.profiles&&appearance.profiles[profile];
-  if(selected)appearance={...appearance,...(selected.layout||{}),colors:selected.colors};
+  if(selected)appearance={...appearance,...(selected.layout||{})};
   const nextIcons=appearance.useVariableIcons!==false;
   const iconsChanged=nextIcons!==useVariableIcons;
   if(iconsChanged){useVariableIcons=nextIcons;rendered='';}
@@ -135,21 +161,7 @@ function applyAppearance(appearance){
   heading.textContent=title;
   heading.hidden=appearance.heading?.visible===false||title.trim()==='';
   heading.parentElement.classList.toggle('no-heading',heading.hidden);
-  if(!customStyle){customStyle=document.createElement('style');customStyle.id='visu-custom-css';document.head.append(customStyle);}
-  customStyle.textContent=selected&&typeof selected.css==='string'?selected.css:'';
-  for(const key of ['bg','card','text','accent','muted','line'])root.style.removeProperty('--'+key);
-  root.style.colorScheme='';
   root.style.setProperty('--icon-size',Math.max(24,Math.min(96,Number(appearance.iconSize)||48))+'px');
-  if(appearance.colors){
-    for(const key of ['bg','card','text','accent']){
-      if(/^#[0-9a-f]{6}$/i.test(appearance.colors[key]||''))root.style.setProperty('--'+key,appearance.colors[key]);
-    }
-    root.style.setProperty('--muted','var(--text)');
-    root.style.setProperty('--line','color-mix(in srgb,var(--text) 22%,var(--card))');
-  }else{
-    root.style.colorScheme='';
-    for(const key of ['bg','card','text','accent','muted','line'])root.style.removeProperty('--'+key);
-  }
   const min=Math.max(120,Math.min(3000,Number(appearance.minWidth)||240));
   const max=Math.max(min,Math.min(3000,Number(appearance.maxWidth)||760));
   root.style.setProperty('--message-min-width',min+'px');
@@ -164,7 +176,6 @@ function applyAppearance(appearance){
   const border=/^#[0-9a-f]{6}$/i.test(card.borderColor||'')?card.borderColor:'var(--line)';
   const width=Math.max(0,Math.min(12,Number.isFinite(card.borderWidth)?card.borderWidth:1));
   const radius=Math.max(0,Math.min(100,Number.isFinite(card.radius)?card.radius:12));
-  if(!layoutStyle){layoutStyle=document.createElement('style');layoutStyle.id='visu-layout-defaults';document.head.insertBefore(layoutStyle,customStyle);}
   layoutStyle.textContent=':root{--message-scale:'+scale+';--message-border-color:'+border+';--message-border-width:'+width+'px;--message-radius:'+radius+'px;--message-shadow:'+(shadows[card.shadow]||'none')+';--message-font-size:'+Math.max(10,Math.min(30,Number(appearance.fontSize)||15))+'px;--message-meta-font-size:'+Math.max(9,Math.min(20,Number(appearance.metaFontSize)||11))+'px;}';
   document.querySelector('main').style.maxWidth=(max+36)+'px';
   if(iconsChanged)render(messages);
