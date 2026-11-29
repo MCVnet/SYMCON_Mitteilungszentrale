@@ -1775,12 +1775,6 @@
       "items": [
         {
           "type": "Button",
-          "caption": "Dokumentation auf GitHub",
-          "onClick": "echo 'https://github.com/MCVnet/SYMCON_Mitteilungszentrale#dokumentation';",
-          "link": true
-        },
-        {
-          "type": "Button",
           "caption": "Testmeldung erzeugen",
           "onClick": "VMMSG_AddTestMessage($id);"
         },
@@ -1788,6 +1782,12 @@
           "type": "Button",
           "caption": "WebView-Zugriffsschlüssel erneuern",
           "onClick": "VMMSG_RotateAccessKey($id);"
+        },
+        {
+          "type": "Button",
+          "caption": "Dokumentation auf GitHub",
+          "onClick": "echo 'https://github.com/MCVnet/SYMCON_Mitteilungszentrale#dokumentation';",
+          "link": true
         }
       ]
     }
