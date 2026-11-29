@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.1.0 – Final · 29.11.2026
+
+- Die Instanzkonfiguration zeigt Dokumentation, Testmeldung und Schlüsselerneuerung nebeneinander. Der Dokumentationsbutton öffnet die GitHub-Dokumentation.
+- Die HTML-Ansicht wendet das Farbprofil und eigenes CSS bereits vor dem Aufbau der Meldungsliste an.
+- Das IPSView-Profil füllt die HTML-Fläche mit der Hintergrundfarbe und blendet die Scrollleisten des HTML-Dokuments aus. Bei langen Listen bleibt das Scrollen möglich.
+
 ## 1.0.0 – Final · 16.11.2026
 
 Erster finaler Release unter dem Namen **Mitteilungszentrale**. Er fasst die zuvor als Visu-Messages entwickelten Funktionen zusammen.

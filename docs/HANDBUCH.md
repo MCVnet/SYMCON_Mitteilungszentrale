@@ -1,4 +1,4 @@
-# Handbuch zur Mitteilungszentrale 1.0.0
+# Handbuch zur Mitteilungszentrale 1.1.0
 
 [Übersicht](../README.md) · [Installation](INSTALLATION.md) · [Fehlerbehebung](FEHLERBEHEBUNG.md)
 
@@ -160,7 +160,7 @@ Je Profil stehen Ansichts-Hintergrund, Meldungs-Hintergrund, Schriftfarbe und Ak
 
 Der Kartenrahmen ist über Farbe und Breite konfigurierbar. Hinzu kommen Eckenrundung und die Schattenstufen **kein**, **weich**, **mittel** und **stark**. Rahmenbreite: 0–12 px; Rundung: 0–100 px.
 
-Transparenz ist in Version 1.0.0 nicht als reguläre Einstellung enthalten. In IPSView kann der Hintergrund der nativen WebView weiß bleiben, selbst wenn der HTML-Inhalt transparent ist. Eine feste, zum Seitenhintergrund passende Farbe ist dafür die vorgesehene Lösung.
+Transparenz ist in Version 1.1.0 nicht als reguläre Einstellung enthalten. In IPSView kann der Hintergrund der nativen WebView weiß bleiben, selbst wenn der HTML-Inhalt transparent ist. Eine feste, zum Seitenhintergrund passende Farbe ist dafür die vorgesehene Lösung.
 
 ## 7. Eigenes CSS
 

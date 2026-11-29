@@ -35,7 +35,7 @@ Falls die Ansicht nicht reagiert, vollständig neu laden und prüfen, ob derselb
 
 Eine weiße Fläche mit sichtbaren Meldungen ist von einer vollständig leeren Darstellung zu unterscheiden.
 
-**Weiße Fläche mit Inhalt:** Eine transparente HTML-Seite macht in manchen nativen Clients die weiße WebView-Fläche sichtbar. Version 1.0.0 verwendet deshalb feste Farben. Unter dem Profil **IPSView** eigene Farben aktivieren und einen passenden Hintergrund wählen. CSS kann die native Zeichenfläche außerhalb des HTML-Dokuments nicht zuverlässig transparent machen.
+**Weiße Fläche mit Inhalt:** Eine transparente HTML-Seite macht in manchen nativen Clients die weiße WebView-Fläche sichtbar. Version 1.1.0 verwendet deshalb feste Farben. Unter dem Profil **IPSView** eigene Farben aktivieren und einen passenden Hintergrund wählen. CSS kann die native Zeichenfläche außerhalb des HTML-Dokuments nicht zuverlässig transparent machen.
 
 **Kein Inhalt:** Die TileHtml-Zuordnung prüfen: Sie muss auf die Modulinstanz zeigen, nicht auf die HTML-Stringvariable. View speichern und im Client neu laden. Bei Iframe-/WebView-Adressen zusätzlich Erreichbarkeit, Protokoll und Zugriffsschlüssel prüfen. Eine im Desktopbrowser funktionierende Adresse muss nicht aus jedem mobilen Client gleich erreichbar sein.
 
