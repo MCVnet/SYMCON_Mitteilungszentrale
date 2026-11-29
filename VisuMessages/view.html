@@ -71,6 +71,10 @@ article.narrow .announcement-mark{margin-left:4px;width:1.15em;height:1.15em}
 main.narrow header h1{grid-column:1;grid-row:1}main.narrow header .count{grid-column:2;grid-row:1;text-align:right}main.narrow #clear{grid-row:3}main.narrow .sort-control{grid-column:1 / -1;grid-row:2;justify-content:space-between}main.narrow .sort-control select{flex:1}
 article[data-priority="1"] .message-icon{color:var(--priority-1-color,#ef5350)}
 article[data-priority="2"] .message-icon{color:var(--priority-2-color,#f5c542)}
+/* Fill the IPSView viewport and keep scrolling without drawing scrollbar tracks at its edges. */
+html[data-visu="ipsview"]{background:var(--bg);scrollbar-width:none}
+html[data-visu="ipsview"]::-webkit-scrollbar{display:none}
+html[data-visu="ipsview"] body{min-height:100vh}
 </style>
 <style id="visu-layout-defaults"></style>
 <style id="visu-custom-css"></style>
