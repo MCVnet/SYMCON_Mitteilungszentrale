@@ -18,7 +18,7 @@ Eine reguläre Symcon-Sicherung erstellen. Den Stand eigener CSS-Anpassungen und
 
 4. **Keine zweite Kopie der Bibliothek hinzufügen.** Beide Namen bezeichnen dieselben technischen Modul-IDs.
 5. Die vorhandene Instanz öffnen und die Änderungen übernehmen.
-6. Prüfen, dass die Bibliothek Version **1.1.1**, Build **102** meldet.
+6. Prüfen, dass die Bibliothek Version **1.2.0**, Build **103** meldet.
 7. WebFront, Kachelvisu und IPSView aktualisieren beziehungsweise neu laden.
 8. Meldungen, Regeln, Darstellungsprofile sowie optionale Ausgaben prüfen.
 
@@ -35,7 +35,7 @@ Die technischen Namen bleiben bewusst erhalten, damit ein Update nicht als ander
 ## Was wird umbenannt oder ergänzt?
 
 - Die Bibliothek und die auswählbare neue Instanz heißen Mitteilungszentrale.
-- Instanzen mit dem bisherigen unveränderten Standardnamen `Visu-Messages` oder `VisuMessages` werden beim Übernehmen entsprechend umbenannt. Eigene Instanznamen bleiben bestehen.
+- Vorhandene Instanznamen bleiben bestehen. Die Lautstärke von Durchsagen wird in der ausgewählten Durchsage-Instanz eingestellt. Frühere Lautstärkevorgaben pro Melderegel entfallen.
 - Der bisherige Standard-Push-Titel `Visu-Messages` wird zu `Mitteilungszentrale`. Eigene Titel bleiben bestehen.
 - Die Testmeldung und der HTML-Seitentitel verwenden den neuen Namen.
 - Ältere Regeln erhalten fehlende optionale Felder mit verträglichen Standardwerten. Durchsage und Push werden dadurch nicht ungefragt eingeschaltet.

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.2.0 – Final · 07.12.2026
+
+- Die Instanzkonfiguration zeigt den Autor.
+- Bestehende Instanznamen bleiben erhalten.
+- Durchsagen verwenden die Lautstärke der ausgewählten Durchsage-Instanz. Frühere Lautstärkevorgaben pro Melderegel entfallen.
+- Durchsagen und Push-Nachrichten werden von unabhängigen Timern verarbeitet.
+
 ## 1.1.1 – 07.12.2026
 
 - Ältere Melderegeln und Farbwerte werden beim Start oder Modulupdate über Symcons `Migrate()` übernommen.

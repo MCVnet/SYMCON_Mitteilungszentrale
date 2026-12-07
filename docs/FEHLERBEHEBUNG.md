@@ -66,7 +66,7 @@ Die Auswahl des bearbeiteten Profils legt nicht den Modus eines laufenden Client
 
 Der Hinweis in der Melderegel unterscheidet zwischen fehlendem Modul und fehlender Instanz. Zuerst das Modul **Durchsage** und dort ein funktionierendes Ziel einrichten. Die Mitteilungszentrale bleibt auch ohne diese Erweiterung nutzbar.
 
-Bei ausgewähltem Ziel prüfen: Ist die Durchsage-Instanz vorhanden und funktionsfähig? Funktioniert eine direkte Testausgabe dort? Sind für eine eigene Lautstärke noch ungespeicherte Änderungen vorhanden? Fehler im Symcon-Protokoll prüfen.
+Bei ausgewähltem Ziel prüfen: Ist die Durchsage-Instanz vorhanden und funktionsfähig? Funktioniert eine direkte Testausgabe dort? Fehler im Symcon-Protokoll prüfen.
 
 ## Push kommt nicht an
 

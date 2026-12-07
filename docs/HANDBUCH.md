@@ -1,4 +1,4 @@
-# Handbuch zur Mitteilungszentrale 1.1.0
+# Handbuch zur Mitteilungszentrale
 
 [Übersicht](../README.md) · [Installation](INSTALLATION.md) · [Fehlerbehebung](FEHLERBEHEBUNG.md)
 
@@ -203,7 +203,7 @@ In der Melderegel:
 1. **Diese Meldung als Durchsage abspielen** aktivieren.
 2. Die Durchsage-Instanz auswählen.
 3. Anzahl zusätzlicher Wiederholungen und Abstand in Sekunden einstellen.
-4. Bei Bedarf eine eigene Lautstärke aktivieren und einstellen.
+4. Die Lautstärke bei Bedarf in der ausgewählten Durchsage-Instanz einstellen.
 
 | Einstellung | Bedeutung |
 | --- | --- |
@@ -211,11 +211,10 @@ In der Melderegel:
 | Wiederholungen `2` | Erste Ausgabe plus zwei weitere, also dreimal insgesamt |
 | Anzahl | 0–100 zusätzliche Wiederholungen |
 | Abstand | 1–86400 Sekunden zwischen Aufrufen |
-| Eigene Lautstärke | 1–100 %; sonst Vorgabe der Durchsage-Instanz |
 
 Die Ausgabe wird nach dem Erstellen der Meldung über einen Timer angestoßen. Sie erfolgt nicht synchron innerhalb der Variablenänderung. Der Wiederholungsabstand wird ab dem vorigen Aufruf berechnet und ist keine zugesicherte Pause ab dem Ende einer Audiodatei.
 
-Eine eigene Lautstärke setzt die passende Einstellung der Durchsage-Instanz vorübergehend und stellt deren Konfiguration anschließend wieder her. Bei ungespeicherten Änderungen an dieser Instanz wird der Aufruf mit eigener Lautstärke ausgelassen. Das tatsächliche Lautstärkeverhalten des Geräts bestimmt weiterhin das Durchsage-Modul. Zeitgleiche Aufrufe anderer Automationen außerhalb der Mitteilungszentrale werden dadurch nicht koordiniert.
+Die gewählte Durchsage-Instanz bestimmt Lautstärke und Ausgabegerät. Für unterschiedliche Lautstärken kannst du entsprechend konfigurierte Durchsage-Instanzen als Ziele auswählen.
 
 Fehlt das Modul, erscheint der Hinweis direkt im Durchsagebereich der Melderegel und die Einstellungen sind ausgegraut. Ist es installiert, aber keine Instanz vorhanden, erscheint ein entsprechender Einrichtungshinweis. Die visuelle Meldungsfunktion bleibt nutzbar.
 

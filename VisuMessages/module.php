@@ -65,6 +65,7 @@ class VisuMessages extends IPSModuleStrict
         $this->RegisterAttributeString('AnnouncementQueue', '[]');
         $this->RegisterAttributeInteger('AnnouncementGeneration', 0);
         $this->RegisterTimer('Announcements', 0, 'VMMSG_ProcessAnnouncements($_IPS["TARGET"]);');
+        $this->RegisterTimer('PushNotifications', 0, 'VMMSG_ProcessPushNotifications($_IPS["TARGET"]);');
         $this->RegisterVariableString('HTML', 'Meldungen (WebFront / IPSView)', [
             'PRESENTATION' => VARIABLE_PRESENTATION_LEGACY, 'PROFILE' => '~HTMLBox'
         ], 0);
@@ -96,11 +97,17 @@ class VisuMessages extends IPSModuleStrict
                 if (!is_array($rule)) {
                     continue;
                 }
+                foreach (['AnnouncementOwnVolume', 'AnnouncementVolume'] as $field) {
+                    if (array_key_exists($field, $rule)) {
+                        unset($rule[$field]);
+                        $changed = true;
+                    }
+                }
                 if (($rule['PushTitle'] ?? '') === 'Visu-Messages') {
                     $rule['PushTitle'] = 'Mitteilungszentrale';
                     $changed = true;
                 }
-                foreach (['Announce' => false, 'AnnouncementID' => 0, 'AnnouncementRepeats' => 0, 'AnnouncementInterval' => 60, 'AnnouncementOwnVolume' => false, 'AnnouncementVolume' => 50, 'PushEnabled' => false, 'PushVisuID' => 0, 'PushTitle' => 'Mitteilungszentrale', 'PushTargetID' => 0, 'PushRepeats' => 0, 'PushInterval' => 60, 'Priority' => 3] as $field => $default) {
+                foreach (['Announce' => false, 'AnnouncementID' => 0, 'AnnouncementRepeats' => 0, 'AnnouncementInterval' => 60, 'PushEnabled' => false, 'PushVisuID' => 0, 'PushTitle' => 'Mitteilungszentrale', 'PushTargetID' => 0, 'PushRepeats' => 0, 'PushInterval' => 60, 'Priority' => 3] as $field => $default) {
                     if (!array_key_exists($field, $rule)) {
                         $rule[$field] = $default;
                         $changed = true;
@@ -132,9 +139,6 @@ class VisuMessages extends IPSModuleStrict
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
-        if (in_array(IPS_GetName($this->InstanceID), ['Visu-Messages', 'VisuMessages'], true)) {
-            IPS_SetName($this->InstanceID, 'Mitteilungszentrale');
-        }
         $this->registerDataVariables();
         // Remove all oversized icon buffers left by versions 0.10 and 0.11.
         foreach ($this->GetBufferList() as $buffer) {
@@ -239,13 +243,8 @@ class VisuMessages extends IPSModuleStrict
             $rule['AnnouncementID'] = (int) ($rule['AnnouncementID'] ?? 0);
             $rule['AnnouncementRepeats'] = (int) ($rule['AnnouncementRepeats'] ?? 0);
             $rule['AnnouncementInterval'] = (int) ($rule['AnnouncementInterval'] ?? 60);
-            $rule['AnnouncementOwnVolume'] = (bool) ($rule['AnnouncementOwnVolume'] ?? false);
-            $rule['AnnouncementVolume'] = (int) ($rule['AnnouncementVolume'] ?? 50);
             $rule['AnnouncementAvailable'] = true;
             if ($rule['Announce']) {
-                if ($rule['AnnouncementOwnVolume'] && ($rule['AnnouncementVolume'] < 1 || $rule['AnnouncementVolume'] > 100)) {
-                    throw new InvalidArgumentException('Regel ' . ($index + 1) . ': Durchsage-Lautstärke muss zwischen 1 und 100 Prozent liegen.');
-                }
                 $device = $rule['AnnouncementID'];
                 if (!$announcementInstalled || !IPS_InstanceExists($device) || IPS_GetInstance($device)['ModuleInfo']['ModuleID'] !== self::ANNOUNCEMENT_MODULE) {
                     $rule['AnnouncementAvailable'] = false;
@@ -321,8 +320,7 @@ class VisuMessages extends IPSModuleStrict
                     'id' => $messageID, 'time' => time(), 'text' => $text, 'priority' => $rule['Priority'],
                     'source' => IPS_GetName($SenderID), 'variableID' => $SenderID, 'pinned' => false,
                     'announcement' => ['enabled' => $rule['Announce'], 'repeats' => $rule['AnnouncementRepeats'],
-                        'interval' => $rule['AnnouncementInterval'],
-                        'volume' => $rule['AnnouncementOwnVolume'] ? $rule['AnnouncementVolume'] : null],
+                        'interval' => $rule['AnnouncementInterval'], 'volume' => null],
                     'push' => ['enabled' => $rule['PushEnabled'], 'visuID' => $rule['PushVisuID'],
                         'repeats' => $rule['PushRepeats'], 'interval' => $rule['PushInterval']]
                 ]);
@@ -338,7 +336,6 @@ class VisuMessages extends IPSModuleStrict
                     $queue = json_decode($this->ReadAttributeString('AnnouncementQueue'), true, 512, JSON_THROW_ON_ERROR);
                     $queue[] = ['messageID' => $messageID, 'device' => $rule['AnnouncementID'], 'text' => $text,
                         'remaining' => 1 + $rule['AnnouncementRepeats'], 'interval' => $rule['AnnouncementInterval'],
-                        'volume' => $rule['AnnouncementOwnVolume'] ? $rule['AnnouncementVolume'] : null,
                         'due' => time(), 'ruleKey' => $rule['AnnouncementKey'],
                         'generation' => $this->ReadAttributeInteger('AnnouncementGeneration')];
                     $this->writeAnnouncementQueue($queue);
@@ -355,17 +352,35 @@ class VisuMessages extends IPSModuleStrict
     /** Timer worker: playback runs outside the message-store lock. */
     public function ProcessAnnouncements(): void
     {
-        $worker = 'Visu-Messages.Announcements.' . $this->InstanceID;
+        $this->processOutput('audio');
+    }
+
+    public function ProcessPushNotifications(): void
+    {
+        $this->processOutput('push');
+    }
+
+    private function processOutput(string $kind): void
+    {
+        $worker = 'Visu-Messages.Output.' . $kind . '.' . $this->InstanceID;
         if (!IPS_SemaphoreEnter($worker, 1)) {
             return;
         }
         try {
             $job = null;
-            $this->locked(function () use (&$job): void {
+            $this->locked(function () use (&$job, $kind): void {
                 $queue = $this->prunedAnnouncementQueue();
                 usort($queue, static fn(array $a, array $b): int => $a['due'] <=> $b['due']);
-                if ($queue !== [] && $queue[0]['due'] <= time()) {
-                    $job = array_shift($queue);
+                $now = time();
+                foreach ($queue as $index => $candidate) {
+                    if ($candidate['due'] > $now) {
+                        break;
+                    }
+                    if (($candidate['kind'] ?? 'audio') === $kind) {
+                        $job = $candidate;
+                        unset($queue[$index]);
+                        break;
+                    }
                 }
                 // Claim before calling the device: no duplicate playback on overlapping timer callbacks.
                 $this->writeAnnouncementQueue($queue);
@@ -443,39 +458,10 @@ class VisuMessages extends IPSModuleStrict
         if (!IPS_SemaphoreEnter($lock, 1000)) {
             throw new RuntimeException('Durchsage-Gerät wird bereits verwendet.');
         }
-        $changed = false;
-        $property = '';
-        $original = null;
-        $requested = null;
         try {
-            if (($job['volume'] ?? null) !== null) {
-                if (IPS_HasChanges($device)) {
-                    throw new RuntimeException('Durchsage-Instanz hat ungespeicherte Änderungen; Lautstärke wurde nicht geändert.');
-                }
-                $output = IPS_GetProperty($device, 'OutputType');
-                if (!in_array($output, [0, 1], true)) {
-                    throw new RuntimeException('Ausgabetyp der Durchsage-Instanz wird nicht unterstützt.');
-                }
-                $property = $output === 0 ? 'SonosVolume' : 'MediaPlayerVolume';
-                $requested = $output === 0 ? (string) $job['volume'] : (int) $job['volume'];
-                $original = IPS_GetProperty($device, $property);
-                if ($original !== $requested) {
-                    // DS_Play has no volume parameter. Override its setting only for this call.
-                    IPS_SetProperty($device, $property, $requested);
-                    $changed = true;
-                    IPS_ApplyChanges($device);
-                }
-            }
             return DS_Play($device, $job['text']);
         } finally {
-            try {
-                if ($changed && IPS_InstanceExists($device) && IPS_GetProperty($device, $property) === $requested) {
-                    IPS_SetProperty($device, $property, $original);
-                    IPS_ApplyChanges($device);
-                }
-            } finally {
-                IPS_SemaphoreLeave($lock);
-            }
+            IPS_SemaphoreLeave($lock);
         }
     }
 
@@ -510,8 +496,16 @@ class VisuMessages extends IPSModuleStrict
     private function writeAnnouncementQueue(array $queue): void
     {
         $this->WriteAttributeString('AnnouncementQueue', json_encode(array_values($queue), JSON_THROW_ON_ERROR));
-        $delay = $queue === [] ? 0 : max(1000, min(86400000, (min(array_column($queue, 'due')) - time()) * 1000));
-        $this->SetTimerInterval('Announcements', $delay);
+        $due = ['audio' => null, 'push' => null];
+        foreach ($queue as $job) {
+            $kind = $job['kind'] ?? 'audio';
+            $due[$kind] = min($due[$kind] ?? $job['due'], $job['due']);
+        }
+        $now = time();
+        foreach (['audio' => 'Announcements', 'push' => 'PushNotifications'] as $kind => $timer) {
+            $delay = $due[$kind] === null ? 0 : max(1000, min(86400000, ($due[$kind] - $now) * 1000));
+            $this->SetTimerInterval($timer, $delay);
+        }
     }
 
     public function GetVisualizationTile(): string

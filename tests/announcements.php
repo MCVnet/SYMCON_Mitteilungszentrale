@@ -4,15 +4,15 @@ const VARIABLE_PRESENTATION_LEGACY='legacy'; const VARIABLE_PRESENTATION_VALUE_P
 const IPS_KERNELMESSAGE=1;const VM_UPDATE=2;const VM_DELETE=3;const KR_READY=10103;const KL_WARNING=102;
 $GLOBALS['calls']=[];$GLOBALS['semaphores']=[];$GLOBALS['fail']=false;$GLOBALS['reenter']=false;
 function IPS_SetHidden($id,$hidden){}
-function IPS_SetProperty($id,$name,$value){if($id===20){$GLOBALS['deviceProps'][$name]=$value;}else{$GLOBALS['m']->p[$name]=$value;}}
+function IPS_SetProperty($id,$name,$value){throw new RuntimeException('Unexpected property write');}
 function IPS_GetProperty($id,$name){return $GLOBALS['deviceProps'][$name];}
 function IPS_HasChanges($id){return $GLOBALS['pendingDeviceChanges']??false;}
-function IPS_ApplyChanges($id){if($id!==20)throw new RuntimeException('Unexpected recursive ApplyChanges');}
+function IPS_ApplyChanges($id){throw new RuntimeException('Unexpected IPS_ApplyChanges');}
 function IPS_GetKernelRunlevel(){return KR_READY;}
 function IPS_VariableExists($id){return $id===10;}
 function IPS_GetParent($id){return 100;}
 function IPS_GetName($id){return $id===100?'EG | Büro links | Fenster-offen':($id===1?($GLOBALS['instanceName']??'Value'):'Value');}
-function IPS_SetName($id,$name){$GLOBALS['instanceName']=$name;}
+function IPS_SetName($id,$name){throw new RuntimeException('Unexpected instance rename');}
 function IPS_GetVariable($id){return ['VariableType'=>0,'VariableCustomProfile'=>'','VariableProfile'=>''];}
 function IPS_GetObject($id){return ['ObjectIcon'=>'window'];}
 function IPS_InstanceExists($id){return !in_array($id,$GLOBALS['missingInstances']??[],true)&&in_array($id,[20,30,40],true);}
@@ -73,11 +73,19 @@ $m=setup();trigger($m);$GLOBALS['duringPlay']=fn()=>$m->RequestAction('Delete',1
 $m=setup();$m->p['Limit']=1;$m->ApplyChanges();trigger($m);trigger($m);check(count(json_decode($m->a['AnnouncementQueue'],true))===1,'storage limit also prunes pending audio');
 
 $GLOBALS['deviceProps']=['OutputType'=>0,'SonosVolume'=>'17','MediaPlayerVolume'=>25];
-$m=setup();$rules=json_decode($m->p['Rules'],true);$rules[0]['AnnouncementOwnVolume']=true;$rules[0]['AnnouncementVolume']=65;$m->p['Rules']=json_encode($rules);$m->ApplyChanges();trigger($m);$m->ProcessAnnouncements();$last=end($GLOBALS['calls']);check($last[2]==='65'&&$GLOBALS['deviceProps']['SonosVolume']==='17','Sonos volume applied to call and original setting restored');
-$data=json_decode($m->v['MessageData'],true);check($data['messages'][0]['announcement']['volume']===65&&$data['messages'][0]['announcement']['repeats']===2,'saved message includes volume and repeat metadata');
-$GLOBALS['fail']=true;due($m);$m->ProcessAnnouncements();$GLOBALS['fail']=false;check($GLOBALS['deviceProps']['SonosVolume']==='17','volume restored on playback failure');
-$GLOBALS['deviceProps']['OutputType']=1;$m=setup();$rules=json_decode($m->p['Rules'],true);$rules[0]['AnnouncementOwnVolume']=true;$rules[0]['AnnouncementVolume']=40;$m->p['Rules']=json_encode($rules);$m->ApplyChanges();trigger($m);$m->ProcessAnnouncements();$last=end($GLOBALS['calls']);check($last[3]===40&&$GLOBALS['deviceProps']['MediaPlayerVolume']===25,'MediaPlayer volume applied and module setting restored');
-$m=setup();$rules=json_decode($m->p['Rules'],true);$rules[0]['AnnouncementOwnVolume']=true;$rules[0]['AnnouncementVolume']=0;$m->p['Rules']=json_encode($rules);$m->ApplyChanges();check($m->status===200,'unsupported zero volume rejected instead of meaning no change on Sonos');
+$m=setup();
+$rules=json_decode($m->p['Rules'],true);
+$rules[0]['AnnouncementOwnVolume']=true;
+$rules[0]['AnnouncementVolume']=65;
+$m->p['Rules']=json_encode($rules);
+migrate($m);
+check(!array_key_exists('AnnouncementVolume', json_decode($m->p['Rules'],true)[0]), 'obsolete volume override removed');
+trigger($m);
+$m->ProcessAnnouncements();
+$last=end($GLOBALS['calls']);
+check($last[2]==='17' && $last[3]===25, 'playback uses the target instance volume');
+$data=json_decode($m->v['MessageData'],true);
+check($data['messages'][0]['announcement']['volume']===null && $data['messages'][0]['announcement']['repeats']===2, 'new messages retain compatible announcement metadata');
 
 function migrate($m): void
 {
@@ -94,16 +102,24 @@ function migrate($m): void
 
 function pushRule($m,$visu=30,$target=0){$r=json_decode($m->p['Rules'],true);$r[0]['PushEnabled']=true;$r[0]['PushVisuID']=$visu;$r[0]['PushTitle']='Fenstermeldung';$r[0]['PushTargetID']=$target;$m->p['Rules']=json_encode($r);$m->ApplyChanges();}
 $GLOBALS['push']=[];
-$m=setup(false);pushRule($m);trigger($m);check(count($GLOBALS['push'])===0,'push queued without synchronous send');$m->ProcessAnnouncements();check(count($GLOBALS['push'])===1&&$GLOBALS['push'][0][0]==='tile'&&$GLOBALS['push'][0][4]===1,'tile push uses selected visualization and module default target');check($GLOBALS['push'][0][3]==='EG | Büro links | Fenster-offen · Value: true','push contains fully resolved message text');$m->ProcessAnnouncements();check(count($GLOBALS['push'])===1,'push sent only once');
-$m=setup(false);pushRule($m,40,90);trigger($m);$m->ProcessAnnouncements();$last=end($GLOBALS['push']);check($last[0]==='webfront'&&$last[4]===90,'WebFront push supports explicit target');
-$m=setup(false);pushRule($m);trigger($m);$m->RequestAction('Delete',1);$n=count($GLOBALS['push']);$m->ProcessAnnouncements();check(count($GLOBALS['push'])===$n,'deleted message cancels queued push');
-$m=setup();pushRule($m);trigger($m);$n=count($GLOBALS['push']);$m->ProcessAnnouncements();$m->ProcessAnnouncements();due($m);$m->ProcessAnnouncements();due($m);$m->ProcessAnnouncements();check(count($GLOBALS['push'])===$n+1,'audio repetitions do not repeat push');
-$m=setup();pushRule($m);trigger($m);$GLOBALS['pushFail']=true;$m->ProcessAnnouncements();$GLOBALS['pushFail']=false;$n=count($GLOBALS['calls']);$m->ProcessAnnouncements();check(count($GLOBALS['calls'])===$n+1&&count($m->logs)===1,'push failure preserves independent announcement');
-$m=setup(false);pushRule($m);$r=json_decode($m->p['Rules'],true);$r[0]['PushTitle']=str_repeat('Ä',40);$r[0]['Text']=str_repeat('Ö',300);$m->p['Rules']=json_encode($r);$m->ApplyChanges();trigger($m);$m->ProcessAnnouncements();$last=end($GLOBALS['push']);preg_match_all('/./us',$last[2],$title);preg_match_all('/./us',$last[3],$text);check(count($title[0])===32&&count($text[0])===256,'push limits preserve Unicode characters');check(strlen(json_decode($m->v['MessageData'],true)['messages'][0]['text'])===600,'stored message retains full text');
+$m=setup(false);pushRule($m);trigger($m);check(count($GLOBALS['push'])===0,'push queued without synchronous send');$m->ProcessPushNotifications();check(count($GLOBALS['push'])===1&&$GLOBALS['push'][0][0]==='tile'&&$GLOBALS['push'][0][4]===1,'tile push uses selected visualization and module default target');check($GLOBALS['push'][0][3]==='EG | Büro links | Fenster-offen · Value: true','push contains fully resolved message text');$m->ProcessPushNotifications();check(count($GLOBALS['push'])===1,'push sent only once');
+$m=setup(false);pushRule($m,40,90);trigger($m);$m->ProcessPushNotifications();$last=end($GLOBALS['push']);check($last[0]==='webfront'&&$last[4]===90,'WebFront push supports explicit target');
+$m=setup(false);pushRule($m);trigger($m);$m->RequestAction('Delete',1);$n=count($GLOBALS['push']);$m->ProcessPushNotifications();check(count($GLOBALS['push'])===$n,'deleted message cancels queued push');
+$m=setup();pushRule($m);trigger($m);$n=count($GLOBALS['push']);$m->ProcessPushNotifications();$m->ProcessAnnouncements();due($m);$m->ProcessAnnouncements();due($m);$m->ProcessAnnouncements();check(count($GLOBALS['push'])===$n+1,'audio repetitions do not repeat push');
+$m=setup();pushRule($m);trigger($m);
+check($m->timers['Announcements']>0 && $m->timers['PushNotifications']>0, 'each output channel has its own timer');
+$before=count($GLOBALS['push']);
+$GLOBALS['duringPlay']=fn()=>$m->ProcessPushNotifications();
+$m->ProcessAnnouncements();
+unset($GLOBALS['duringPlay']);
+check(count($GLOBALS['push'])===$before+1 && $m->timers['PushNotifications']===0, 'push can run during audio playback');
+
+$m=setup();pushRule($m);trigger($m);$GLOBALS['pushFail']=true;$m->ProcessPushNotifications();$GLOBALS['pushFail']=false;$n=count($GLOBALS['calls']);$m->ProcessAnnouncements();check(count($GLOBALS['calls'])===$n+1&&count($m->logs)===1,'push failure preserves independent announcement');
+$m=setup(false);pushRule($m);$r=json_decode($m->p['Rules'],true);$r[0]['PushTitle']=str_repeat('Ä',40);$r[0]['Text']=str_repeat('Ö',300);$m->p['Rules']=json_encode($r);$m->ApplyChanges();trigger($m);$m->ProcessPushNotifications();$last=end($GLOBALS['push']);preg_match_all('/./us',$last[2],$title);preg_match_all('/./us',$last[3],$text);check(count($title[0])===32&&count($text[0])===256,'push limits preserve Unicode characters');check(strlen(json_decode($m->v['MessageData'],true)['messages'][0]['text'])===600,'stored message retains full text');
 $m=setup(false);pushRule($m,20);trigger($m);check($m->status===102&&$m->v['MessageCount']===1&&$m->a['AnnouncementQueue']==='[]','invalid optional recipient skips push but retains visual message');
 $m=setup(false);$form=json_decode($m->GetConfigurationForm(),true);$section=end($form['elements'][0]['form']);check(count(array_values(array_filter($section['items'],fn($e)=>($e['name']??'')==='PushVisuID'))[0]['options'])===3,'recipient selector lists tile and WebFront instances');
 
-$m=setup(false);pushRule($m);$r=json_decode($m->p['Rules'],true);$r[0]['PushRepeats']=2;$r[0]['PushInterval']=90;$m->p['Rules']=json_encode($r);$m->ApplyChanges();trigger($m);$before=count($GLOBALS['push']);$m->ProcessAnnouncements();$queue=json_decode($m->a['AnnouncementQueue'],true);check($queue[0]['remaining']===2&&$queue[0]['due']>=time()+89,'push repeats use their own count and 90-second interval');$m->ProcessAnnouncements();check(count($GLOBALS['push'])===$before+1,'push repeat does not run before interval');due($m);$m->ProcessAnnouncements();due($m);$m->ProcessAnnouncements();check(count($GLOBALS['push'])===$before+3&&$m->a['AnnouncementQueue']==='[]','two push repeats produce three total sends and stop');
+$m=setup(false);pushRule($m);$r=json_decode($m->p['Rules'],true);$r[0]['PushRepeats']=2;$r[0]['PushInterval']=90;$m->p['Rules']=json_encode($r);$m->ApplyChanges();trigger($m);$before=count($GLOBALS['push']);$m->ProcessPushNotifications();$queue=json_decode($m->a['AnnouncementQueue'],true);check($queue[0]['remaining']===2&&$queue[0]['due']>=time()+89,'push repeats use their own count and 90-second interval');$m->ProcessPushNotifications();check(count($GLOBALS['push'])===$before+1,'push repeat does not run before interval');due($m);$m->ProcessPushNotifications();due($m);$m->ProcessPushNotifications();check(count($GLOBALS['push'])===$before+3&&$m->a['AnnouncementQueue']==='[]','two push repeats produce three total sends and stop');
 $m=setup(false);pushRule($m);$r=json_decode($m->p['Rules'],true);$r[0]['PushRepeats']=101;$m->p['Rules']=json_encode($r);$m->ApplyChanges();check($m->status===200,'excessive push repeat count rejected');
 $m=setup(false);pushRule($m);$r=json_decode($m->p['Rules'],true);$r[0]['PushInterval']=0;$m->p['Rules']=json_encode($r);$m->ApplyChanges();check($m->status===200,'zero push interval rejected');
 
@@ -130,7 +146,7 @@ $m=setup(false);$fields=array_column(audioForm($m)['items'],null,'name');check($
 $GLOBALS['noVisus']=true;$m=setup(false);$f=json_decode($m->GetConfigurationForm(),true);$push=end($f['elements'][0]['form']);$fields=array_column($push['items'],null,'name');check($fields['PushAvailabilityHint']['visible']===true&&$fields['PushEnabled']['enabled']===false,'missing visualization disables only push inputs');$GLOBALS['noVisus']=false;
 $m=setup(false);$f=json_decode($m->GetConfigurationForm(),true);check(!str_contains(json_encode($f),'Optionale Funktionen'),'general availability block removed');
 
-$GLOBALS['instanceName']='Visu-Messages';$m=setup(false);check($GLOBALS['instanceName']==='Mitteilungszentrale','legacy default instance name migrated');
+$GLOBALS['instanceName']='Visu-Messages';$m=setup(false);check($GLOBALS['instanceName']==='Visu-Messages','existing default instance name preserved');
 $GLOBALS['instanceName']='Meine Meldungen';$m=setup(false);check($GLOBALS['instanceName']==='Meine Meldungen','custom instance name preserved');
 $r=json_decode($m->p['Rules'],true);$r[0]['PushTitle']='Visu-Messages';$m->p['Rules']=json_encode($r);migrate($m);$r=json_decode($m->p['Rules'],true);check($r[0]['PushTitle']==='Mitteilungszentrale','legacy push title migrated');
 $r[0]['PushTitle']='Eigener Titel';$m->p['Rules']=json_encode($r);migrate($m);$r=json_decode($m->p['Rules'],true);check($r[0]['PushTitle']==='Eigener Titel','custom push title preserved');

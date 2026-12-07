@@ -4,7 +4,7 @@
 
 Die Mitteilungszentrale überwacht ausgewählte Variablen und erstellt bei konfigurierbaren Bedingungen verständliche Meldungen. Alle Visualisierungen greifen auf dieselbe Meldungsliste zu: Eine Meldung lässt sich anpinnen, wieder lösen oder löschen. Wichtige Einträge bleiben sichtbar, während normale Meldungen gemeinsam entfernt werden können.
 
-**Version 1.1.1 · Final · ehemals Visu-Messages**
+**Version 1.2.0 · Final · ehemals Visu-Messages**
 
 ## Was das Modul bietet
 
@@ -15,7 +15,7 @@ Die Mitteilungszentrale überwacht ausgewählte Variablen und erstellt bei konfi
 - **Symbole:** Übernahme des Variablensymbols; ohne hinterlegtes Symbol erscheint ein Briefsymbol.
 - **Darstellung je Visualisierung:** Eigene Größen, Schriftgrößen, Überschriften, Farben, Rahmen, Rundungen und Schatten für Kachelvisu, WebFront und IPSView. Zusätzliche Anpassungen über CSS.
 - **Kompakte Meldungskarten:** Standardhöhe 60 px, anpassbare Breite und responsive Miniansicht. Langer Text lässt sich aufklappen.
-- **Optionale Durchsagen:** Wiedergabe über eine vorhandene Durchsage-Instanz, mit eigener Lautstärke und zeitlich gesteuerten Wiederholungen.
+- **Optionale Durchsagen:** Wiedergabe über eine vorhandene Durchsage-Instanz, mit zeitlich gesteuerten Wiederholungen und der am Durchsage-Ziel eingestellten Lautstärke.
 - **Optionale Push-Nachrichten:** Direkter Versand an eine gewählte Kachelvisu oder einen WebFront-Konfigurator, ebenfalls mit eigenen Wiederholungen.
 - **Modulvariablen und Daten:** Meldungszähler, Meldungsdaten als JSON, WebView-Adresse und „Letzte Aktualisierung“ können im Objektbaum sichtbar gemacht werden.
 - **Debug:** Bei Bedarf zuschaltbare Diagnoseausgaben.
