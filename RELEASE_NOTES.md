@@ -1,6 +1,6 @@
-# Mitteilungszentrale 1.2.0 – Final
+# Mitteilungszentrale 1.2.5 – Final
 
-Für IP-Symcon ab 9.0. Build 103.
+Für IP-Symcon ab 9.0. Build 104. Der Funktionsumfang entspricht Version 1.2.0.
 
 - Die Instanzkonfiguration zeigt den Autor. Bestehende Instanznamen bleiben erhalten.
 - Durchsagen verwenden die Lautstärke der ausgewählten Durchsage-Instanz. Frühere Lautstärkevorgaben pro Melderegel werden beim Update entfernt.

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.5 – Final · 07.12.2026
+
+- Versionskennzeichnung auf 1.2.5 (Build 104) aktualisiert. Der Funktionsumfang entspricht 1.2.0.
+
 ## 1.2.0 – Final · 07.12.2026
 
 - Die Instanzkonfiguration zeigt den Autor.

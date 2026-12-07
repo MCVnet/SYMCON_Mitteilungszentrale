@@ -4,7 +4,7 @@
 
 Die Mitteilungszentrale überwacht ausgewählte Variablen und erstellt bei konfigurierbaren Bedingungen verständliche Meldungen. Alle Visualisierungen greifen auf dieselbe Meldungsliste zu: Eine Meldung lässt sich anpinnen, wieder lösen oder löschen. Wichtige Einträge bleiben sichtbar, während normale Meldungen gemeinsam entfernt werden können.
 
-**Version 1.2.0 · Final · ehemals Visu-Messages**
+**Version 1.2.5 · Final · ehemals Visu-Messages**
 
 ## Was das Modul bietet
 
