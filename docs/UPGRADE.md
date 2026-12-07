@@ -18,7 +18,7 @@ Eine reguläre Symcon-Sicherung erstellen. Den Stand eigener CSS-Anpassungen und
 
 4. **Keine zweite Kopie der Bibliothek hinzufügen.** Beide Namen bezeichnen dieselben technischen Modul-IDs.
 5. Die vorhandene Instanz öffnen und die Änderungen übernehmen.
-6. Prüfen, dass die Bibliothek Version **1.1.0**, Build **101** meldet.
+6. Prüfen, dass die Bibliothek Version **1.1.1**, Build **102** meldet.
 7. WebFront, Kachelvisu und IPSView aktualisieren beziehungsweise neu laden.
 8. Meldungen, Regeln, Darstellungsprofile sowie optionale Ausgaben prüfen.
 

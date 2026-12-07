@@ -7,7 +7,7 @@ function IPS_SetHidden($id,$hidden){}
 function IPS_SetProperty($id,$name,$value){if($id===20){$GLOBALS['deviceProps'][$name]=$value;}else{$GLOBALS['m']->p[$name]=$value;}}
 function IPS_GetProperty($id,$name){return $GLOBALS['deviceProps'][$name];}
 function IPS_HasChanges($id){return $GLOBALS['pendingDeviceChanges']??false;}
-function IPS_ApplyChanges($id){if($id!==20)$GLOBALS['m']->ApplyChanges();}
+function IPS_ApplyChanges($id){if($id!==20)throw new RuntimeException('Unexpected recursive ApplyChanges');}
 function IPS_GetKernelRunlevel(){return KR_READY;}
 function IPS_VariableExists($id){return $id===10;}
 function IPS_GetParent($id){return 100;}
@@ -27,7 +27,7 @@ function IPS_SemaphoreLeave($key){$GLOBALS['semaphores'][$key]=false;}
 function DS_Play($device,$text){$GLOBALS['calls'][]=[$device,$text,$GLOBALS['deviceProps']['SonosVolume']??null,$GLOBALS['deviceProps']['MediaPlayerVolume']??null];if(isset($GLOBALS['duringPlay']))($GLOBALS['duringPlay'])();if($GLOBALS['reenter'])$GLOBALS['m']->ProcessAnnouncements();return $GLOBALS['fail']?false:null;}
 class IPSModuleStrict{
  public array $p=[],$a=[],$b=[],$v=[],$timers=[],$logs=[],$debug=[];public int $status=0;protected int $InstanceID=1;
- public function Create():void{}public function ApplyChanges():void{}
+ public function Create():void{}public function ApplyChanges():void{}public function Migrate(string $JSONData):string{return "";}
  public function __call($name,$args){
   if(str_starts_with($name,'RegisterProperty')){$this->p[$args[0]]??=$args[1];return;}
   if(str_starts_with($name,'RegisterAttribute')){$this->a[$args[0]]??=$args[1];return;}
@@ -68,7 +68,7 @@ $m=setup();trigger($m);$GLOBALS['fail']=true;$m->ProcessAnnouncements();$GLOBALS
 $m=setup(true,101);check($m->status===200,'invalid repeat count rejected');
 $m=setup();trigger($m);$m->MessageSink(time(),10,VM_UPDATE,[true,true,true]);check($m->v['MessageCount']===1,'no duplicate message while condition stays true');
 
-$m=setup();$rules=json_decode($m->p['Rules'],true);foreach(['Announce','AnnouncementID','AnnouncementRepeats','AnnouncementInterval'] as $key)unset($rules[0][$key]);$m->p['Rules']=json_encode($rules);$m->ApplyChanges();$rules=json_decode($m->p['Rules'],true);check($rules[0]['Announce']===false&&$rules[0]['AnnouncementRepeats']===0,'legacy rules receive disabled audio defaults');
+$m=setup();$rules=json_decode($m->p['Rules'],true);foreach(['Announce','AnnouncementID','AnnouncementRepeats','AnnouncementInterval'] as $key)unset($rules[0][$key]);$m->p['Rules']=json_encode($rules);migrate($m);$rules=json_decode($m->p['Rules'],true);check($rules[0]['Announce']===false&&$rules[0]['AnnouncementRepeats']===0,'legacy rules receive disabled audio defaults');
 $m=setup();trigger($m);$GLOBALS['duringPlay']=fn()=>$m->RequestAction('Delete',1);$m->ProcessAnnouncements();unset($GLOBALS['duringPlay']);check($m->a['AnnouncementQueue']==='[]','deletion during device call cannot requeue repeats');
 $m=setup();$m->p['Limit']=1;$m->ApplyChanges();trigger($m);trigger($m);check(count(json_decode($m->a['AnnouncementQueue'],true))===1,'storage limit also prunes pending audio');
 
@@ -78,6 +78,19 @@ $data=json_decode($m->v['MessageData'],true);check($data['messages'][0]['announc
 $GLOBALS['fail']=true;due($m);$m->ProcessAnnouncements();$GLOBALS['fail']=false;check($GLOBALS['deviceProps']['SonosVolume']==='17','volume restored on playback failure');
 $GLOBALS['deviceProps']['OutputType']=1;$m=setup();$rules=json_decode($m->p['Rules'],true);$rules[0]['AnnouncementOwnVolume']=true;$rules[0]['AnnouncementVolume']=40;$m->p['Rules']=json_encode($rules);$m->ApplyChanges();trigger($m);$m->ProcessAnnouncements();$last=end($GLOBALS['calls']);check($last[3]===40&&$GLOBALS['deviceProps']['MediaPlayerVolume']===25,'MediaPlayer volume applied and module setting restored');
 $m=setup();$rules=json_decode($m->p['Rules'],true);$rules[0]['AnnouncementOwnVolume']=true;$rules[0]['AnnouncementVolume']=0;$m->p['Rules']=json_encode($rules);$m->ApplyChanges();check($m->status===200,'unsupported zero volume rejected instead of meaning no change on Sonos');
+
+function migrate($m): void
+{
+    $original = json_encode(['configuration' => (object) $m->p, 'attributes' => (object) $m->a], JSON_THROW_ON_ERROR);
+    $output = $m->Migrate($original);
+    if ($output !== '') {
+        $result = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+        check($result['attributes'] === $m->a, 'migration preserves stored attributes');
+        check($m->Migrate($output) === '', 'migration is idempotent');
+        $m->p = $result['configuration'];
+    }
+    $m->ApplyChanges();
+}
 
 function pushRule($m,$visu=30,$target=0){$r=json_decode($m->p['Rules'],true);$r[0]['PushEnabled']=true;$r[0]['PushVisuID']=$visu;$r[0]['PushTitle']='Fenstermeldung';$r[0]['PushTargetID']=$target;$m->p['Rules']=json_encode($r);$m->ApplyChanges();}
 $GLOBALS['push']=[];
@@ -119,5 +132,11 @@ $m=setup(false);$f=json_decode($m->GetConfigurationForm(),true);check(!str_conta
 
 $GLOBALS['instanceName']='Visu-Messages';$m=setup(false);check($GLOBALS['instanceName']==='Mitteilungszentrale','legacy default instance name migrated');
 $GLOBALS['instanceName']='Meine Meldungen';$m=setup(false);check($GLOBALS['instanceName']==='Meine Meldungen','custom instance name preserved');
-$r=json_decode($m->p['Rules'],true);$r[0]['PushTitle']='Visu-Messages';$m->p['Rules']=json_encode($r);$m->ApplyChanges();$r=json_decode($m->p['Rules'],true);check($r[0]['PushTitle']==='Mitteilungszentrale','legacy push title migrated');
-$r[0]['PushTitle']='Eigener Titel';$m->p['Rules']=json_encode($r);$m->ApplyChanges();$r=json_decode($m->p['Rules'],true);check($r[0]['PushTitle']==='Eigener Titel','custom push title preserved');
+$r=json_decode($m->p['Rules'],true);$r[0]['PushTitle']='Visu-Messages';$m->p['Rules']=json_encode($r);migrate($m);$r=json_decode($m->p['Rules'],true);check($r[0]['PushTitle']==='Mitteilungszentrale','legacy push title migrated');
+$r[0]['PushTitle']='Eigener Titel';$m->p['Rules']=json_encode($r);migrate($m);$r=json_decode($m->p['Rules'],true);check($r[0]['PushTitle']==='Eigener Titel','custom push title preserved');
+
+$m->p['IPSViewBackgroundColor'] = -1;
+$m->p['TileBackgroundColor'] = 0x123456;
+migrate($m);
+check($m->p['IPSViewBackgroundColor'] === 0x141c25, 'legacy transparent color uses solid default');
+check($m->p['TileBackgroundColor'] === 0x123456, 'custom color preserved');

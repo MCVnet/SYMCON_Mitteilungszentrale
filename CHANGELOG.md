@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.1.1 – 07.12.2026
+
+- Ältere Melderegeln und Farbwerte werden beim Start oder Modulupdate über Symcons `Migrate()` übernommen.
+
 ## 1.1.0 – Final · 29.11.2026
 
 - Die Instanzkonfiguration zeigt Dokumentation, Testmeldung und Schlüsselerneuerung nebeneinander. Der Dokumentationsbutton öffnet die GitHub-Dokumentation.

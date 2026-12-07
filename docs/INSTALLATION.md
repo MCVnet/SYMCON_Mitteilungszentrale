@@ -28,7 +28,7 @@ Die Bezeichnungen unterscheiden sich je nach Konsolendarstellung etwas; gemeint 
 6. Nach **Mitteilungszentrale** suchen und die Instanz erstellen.
 7. Die Instanzkonfiguration öffnen und die gewünschten Melderegeln anlegen.
 
-Eine Instanz kann alle drei Visualisierungen gleichzeitig versorgen. Zusätzliche Instanzen sind nur für tatsächlich getrennte Meldungslisten nötig. Die Versionsnummer des finalen Pakets ist **1.1.0**, Build **101**.
+Eine Instanz kann alle drei Visualisierungen gleichzeitig versorgen. Zusätzliche Instanzen sind nur für tatsächlich getrennte Meldungslisten nötig. Die Versionsnummer des finalen Pakets ist **1.1.1**, Build **102**.
 
 **Bei einem Update von Visu-Messages diesen Ablauf nicht als Neuinstallation wiederholen.** Stattdessen die vorhandene Bibliothek aktualisieren; siehe [Update-Anleitung](UPGRADE.md).
 
